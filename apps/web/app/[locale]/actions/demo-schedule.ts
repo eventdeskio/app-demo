@@ -149,7 +149,7 @@ export const submitDemoSchedule = async (formData: {
         });
       } catch (emailError) {
         // Log email error but don't fail the request
-        console.error('Failed to send notification emails:', emailError);
+        // console.error('Failed to send notification emails:', emailError);
       }
     }
 
