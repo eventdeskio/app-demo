@@ -1,6 +1,7 @@
 import { ModeToggle } from '@repo/design-system/components/mode-toggle';
-import { CommandIcon } from 'lucide-react';
+import Image from 'next/image';
 import type { ReactNode } from 'react';
+import dashboard from '../dashboard.png';
 import Logo from '../logo.svg';
 
 type AuthLayoutProps = {
@@ -13,14 +14,21 @@ const AuthLayout = ({ children }: AuthLayoutProps) => {
       <div className="relative hidden h-full flex-col bg-muted p-10 text-white lg:flex dark:border-r">
         <div className="absolute inset-0 bg-zinc-900" />
         <div className="relative z-20 flex items-center font-medium text-lg">
-          <CommandIcon className="mr-2 h-6 w-6" />
-          <Logo />
+          <Logo className="mr-2 h-6 w-6 text-white" />
           Event Desk
         </div>
         <div className="absolute top-4 right-4">
           <ModeToggle />
         </div>
-        <div className="relative z-20 mt-auto">
+        <div className="relative z-20 mt-8">
+          <Image
+            src={dashboard}
+            alt="Dashboard preview"
+            className="h-auto w-full rounded-lg border border-white/10 shadow-lg"
+            priority
+          />
+        </div>
+        {/* <div className="relative z-20 mt-auto">
           <blockquote className="space-y-2">
             <p className="text-lg">
               &ldquo;This library has saved me countless hours of work and
@@ -29,7 +37,7 @@ const AuthLayout = ({ children }: AuthLayoutProps) => {
             </p>
             <footer className="text-sm">Sofia Davis</footer>
           </blockquote>
-        </div>
+        </div> */}
       </div>
       <div className="lg:p-8">
         <div className="mx-auto flex w-full max-w-[400px] flex-col justify-center space-y-6">
