@@ -20,27 +20,67 @@ model Page {
   name String
 }
 
-model EarlyAccessRequest {
-  id                   Int      @id @default(autoincrement())
-  name                 String
-  email                String   @unique
-  company              String
-  companyType          String
-  eventPlanningProblem String   @db.Text
-  createdAt            DateTime @default(now())
-  updatedAt            DateTime @updatedAt
+// model EarlyAccessRequest {
+//   id                   Int      @id @default(autoincrement())
+//   name                 String
+//   email                String   @unique
+//   company              String
+//   companyType          String
+//   eventPlanningProblem String   @db.Text
+//   createdAt            DateTime @default(now())
+//   updatedAt            DateTime @updatedAt
 
-  @@map("early_access_requests")
-}
+//   @@map("early_access_requests")
+// }
 
-model DemoScheduleRequest {
-  id            Int      @id @default(autoincrement())
-  name          String
-  email         String
-  scheduledDate String
-  scheduledTime String
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
+// model DemoScheduleRequest {
+//   id            Int      @id @default(autoincrement())
+//   name          String
+//   email         String
+//   scheduledDate String
+//   scheduledTime String
+//   createdAt     DateTime @default(now())
+//   updatedAt     DateTime @updatedAt
 
-  @@map("demo_schedule_requests")
+//   @@map("demo_schedule_requests")
+// }
+
+model User {
+  id                    String   @id @default(cuid())
+  clerkId               String   @unique
+  email                 String   @unique
+  firstName             String?
+  lastName              String?
+  imageUrl              String?
+  phone                 String?
+  timezone              String   @default("UTC")
+
+  
+  // Event Management Specific Fields
+  // preferredCurrency     String   @default("USD")
+  // defaultEventType      EventType?
+  // notificationSettings  Json?    // Email preferences, push notifications
+  // profileSettings       Json?    // Theme, language, date format
+  // role                  Json?    // Admin, Member
+  
+  // Authentication Metadata
+  // lastLoginAt           DateTime?
+  // emailVerifiedAt       DateTime?
+  // phoneVerifiedAt       DateTime?
+  // twoFactorEnabled      Boolean  @default(false)
+  
+  // Audit Fields
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+  deletedAt             DateTime? // Soft delete
+  
+  // Relationships
+  // organizationMemberships OrganizationMember[]
+  // createdEvents           Event[]
+  // assignedTasks           Task[]
+  
+  @@map("users")
+  @@index([clerkId])
+  @@index([email])
+
 }

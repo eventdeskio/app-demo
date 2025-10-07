@@ -11,26 +11,47 @@ import { log } from '@repo/observability/log';
 import { headers } from 'next/headers';
 import { NextResponse } from 'next/server';
 import { Webhook } from 'svix';
+import { database } from '@repo/database';
 
-const handleUserCreated = (data: UserJSON) => {
-  analytics.identify({
-    distinctId: data.id,
-    properties: {
-      email: data.email_addresses.at(0)?.email_address,
-      firstName: data.first_name,
-      lastName: data.last_name,
-      createdAt: new Date(data.created_at),
-      avatar: data.image_url,
-      phoneNumber: data.phone_numbers.at(0)?.phone_number,
-    },
-  });
+const handleUserCreated = async (data: UserJSON) => {
+  
+  try {
+    // Create user in database
+    await database.user.create({
+      data: {
+        clerkId: data.id,
+        email: data.email_addresses.at(0)?.email_address || '',
+        firstName: data.first_name || null,
+        lastName: data.last_name || null,
+        imageUrl: data.image_url || null,
+        phone: data.phone_numbers.at(0)?.phone_number || null,
+      },
+    });
 
-  analytics.capture({
-    event: 'User Created',
-    distinctId: data.id,
-  });
+    // Analytics identify (only on success)
+    analytics.identify({
+      distinctId: data.id,
+      properties: {
+        email: data.email_addresses.at(0)?.email_address,
+        firstName: data.first_name,
+        lastName: data.last_name,
+        createdAt: new Date(data.created_at),
+        avatar: data.image_url,
+        phoneNumber: data.phone_numbers.at(0)?.phone_number,
+      },
+    });
 
-  return new Response('User created', { status: 201 });
+    return new Response('User created', { status: 201 });
+  } catch (error) {
+    log.error('Failed to create user in database:', { error, userId: data.id });
+    return new Response('User creation failed', { status: 500 });
+  } finally {
+    // Always capture the event, regardless of database success/failure
+    analytics.capture({
+      event: 'User Created',
+      distinctId: data.id,
+    });
+  }
 };
 
 const handleUserUpdated = (data: UserJSON) => {
@@ -195,7 +216,7 @@ export const POST = async (request: Request): Promise<Response> => {
 
   switch (eventType) {
     case 'user.created': {
-      response = handleUserCreated(event.data);
+      response = await handleUserCreated(event.data);
       break;
     }
     case 'user.updated': {
