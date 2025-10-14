@@ -48,13 +48,10 @@ model Organization {
   clerkId   String   @unique
   name      String
   imageUrl  String?
-
-  // Audit fields
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   deletedAt DateTime?
 
-  // Relationships
   members   OrganizationMember[]
 
   @@map("organizations")
@@ -66,15 +63,24 @@ model OrganizationMember {
   userId    String
   orgId     String
   role      String?
-
-  // Audit fields
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
-  // no intentional soft-delete
 
   user         User         @relation(fields: [userId], references: [id])
   organization Organization @relation(fields: [orgId], references: [id])
 
-  @@map("organization_members")
   @@unique([userId, orgId])
+  @@map("organization_members")
+}
+
+// Simple model for soft-delete lab
+model LabItem {
+  id        String   @id @default(cuid())
+  title     String   @unique
+  notes     String?
+  deletedAt DateTime?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("lab_items")
 }

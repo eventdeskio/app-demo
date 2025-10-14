@@ -1,5 +1,5 @@
 import { auth } from '@repo/auth/server';
-import { database } from '@repo/database';
+import { database, Page } from '@repo/database';
 import { notFound, redirect } from 'next/navigation';
 import { Header } from '../components/header';
 
@@ -44,7 +44,7 @@ const SearchPage = async ({ searchParams }: SearchPageProperties) => {
       <Header pages={['Building Your Application']} page="Search" />
       <div className="flex flex-1 flex-col gap-4 p-4 pt-0">
         <div className="grid auto-rows-min gap-4 md:grid-cols-3">
-          {pages.map((page) => (
+          {pages.map((page: Page) => (
             <div key={page.id} className="aspect-video rounded-xl bg-muted/50">
               {page.name}
             </div>
