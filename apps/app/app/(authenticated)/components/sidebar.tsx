@@ -99,7 +99,7 @@ const data = {
     },
     {
       title: 'Leads',
-      url: '#',
+      url: '/leads',
       icon: MagnetIcon,
     },
     {

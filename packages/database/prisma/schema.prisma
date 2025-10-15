@@ -21,41 +21,41 @@ model Page {
 }
 
 model User {
-  id          String   @id @default(cuid())
-  clerkId     String   @unique
-  email       String   @unique
-  firstName   String?
-  lastName    String?
-  imageUrl    String?
-  phone       String?
-  timezone    String   @default("UTC")
+  id        String  @id @default(cuid())
+  clerkId   String  @unique
+  email     String  @unique
+  firstName String?
+  lastName  String?
+  imageUrl  String?
+  phone     String?
+  timezone  String  @default("UTC")
 
   // Audit fields
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
-  deletedAt   DateTime?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
 
   // Relationships
   organizationMemberships OrganizationMember[]
 
-  @@map("users")
   @@index([clerkId])
   @@index([email])
+  @@map("users")
 }
 
 model Organization {
-  id        String   @id @default(cuid())
-  clerkId   String   @unique
+  id        String    @id @default(cuid())
+  clerkId   String    @unique
   name      String
   imageUrl  String?
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
   deletedAt DateTime?
 
-  members   OrganizationMember[]
+  members OrganizationMember[]
 
-  @@map("organizations")
   @@index([clerkId])
+  @@map("organizations")
 }
 
 model OrganizationMember {
@@ -75,12 +75,35 @@ model OrganizationMember {
 
 // Simple model for soft-delete lab
 model LabItem {
-  id        String   @id @default(cuid())
-  title     String   @unique
+  id        String    @id @default(cuid())
+  title     String    @unique
   notes     String?
   deletedAt DateTime?
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
 
   @@map("lab_items")
+}
+
+model Lead {
+  id        String     @id @default(cuid())
+  name      String
+  company   String
+  email     String
+  phone     String
+  address   String
+  notes     String?
+  status    LeadStatus @default(NEW)
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+  deletedAt DateTime?
+}
+
+enum LeadStatus {
+  NEW
+  CONTACTED
+  PROPOSAL
+  FOLLOW_UP
+  CONVERTED
+  LOST
 }
