@@ -1,5 +1,6 @@
 "use client"
 
+import { createLead, updateLead } from "@/app/actions/leads"
 import { Input } from "@repo/design-system/components/ui/input"
 import { Button } from "@repo/design-system/components/ui/button"
 import { 
@@ -9,8 +10,11 @@ import {
     SelectContent, 
     SelectItem 
 } from "@repo/design-system/components/ui/select"
-import { Lead } from "@repo/database"
-import { FormEvent } from "react"
+import { Lead, LeadStatus } from "@repo/database"
+import { FormEvent, useState } from "react"
+import { useRouter } from "next/navigation"
+import { useOrganization } from "@clerk/nextjs"
+import { toast } from "sonner"
 
 interface LeadFormProps {
   lead?: Lead;
@@ -18,9 +22,48 @@ interface LeadFormProps {
 }
 
 export function LeadForm({ lead, onClose }: LeadFormProps) {
-  const handleSubmit = (e : FormEvent) => {
+  const [loading, setLoading] = useState(false)
+  const router = useRouter()
+  const { organization } = useOrganization()
+
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault()
-    // Add form submission logic
+    setLoading(true)
+
+    if (!organization) {
+      toast.error("No organization context found")
+      return
+    }
+
+    try {
+      const formData = new FormData(e.target as HTMLFormElement)
+      const data = {
+        name: formData.get("name") as string,
+        company: formData.get("company") as string,
+        email: formData.get("email") as string,
+        phone: formData.get("phone") as string,
+        address: formData.get("address") as string,
+        notes: formData.get("notes") as string,
+        status: formData.get("status") as LeadStatus,
+      }
+
+      const result = lead 
+        ? await updateLead(lead.id, data)
+        : await createLead(data)
+
+      if (result.success) {
+        router.refresh()
+        onClose()
+        toast.success(lead ? "Lead updated" : "Lead created")
+      } else {
+        toast.error(result.error || "Operation failed")
+      }
+    } catch (error) {
+      toast.error("An unexpected error occurred")
+      console.error(error)
+    } finally {
+      setLoading(false)
+    }
   }
 
   return (
@@ -53,10 +96,22 @@ export function LeadForm({ lead, onClose }: LeadFormProps) {
         </Select>
       </div>
 
-   
-        <Button type="submit">Save</Button>
-        <Button variant="outline" onClick={onClose}>Cancel</Button>
-
+      <div className="mt-4 flex justify-end gap-2 border-t pt-4">
+        <Button 
+          type="submit" 
+          disabled={loading}
+        >
+          {loading ? "Saving..." : "Save"}
+        </Button>
+        <Button 
+          variant="outline" 
+          onClick={onClose}
+          type="button"
+          disabled={loading}
+        >
+          Cancel
+        </Button>
+      </div>
     </form>
   )
 }

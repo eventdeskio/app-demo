@@ -1,4 +1,3 @@
-// packages/database/lib/soft-delete.ts
 import { Prisma, type PrismaClient } from '../generated/client';
 
 export function softDeleteExtension(base: PrismaClient) {

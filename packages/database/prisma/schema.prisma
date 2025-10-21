@@ -87,6 +87,7 @@ model LabItem {
 
 model Lead {
   id        String     @id @default(cuid())
+  tenantId  String
   name      String
   company   String
   email     String
@@ -97,6 +98,8 @@ model Lead {
   createdAt DateTime   @default(now())
   updatedAt DateTime   @updatedAt
   deletedAt DateTime?
+
+  @@map("leads")
 }
 
 enum LeadStatus {
