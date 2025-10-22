@@ -1,6 +1,7 @@
 "use client"
 
 import { createLead, updateLead } from "@/app/actions/leads"
+import { ActionError } from "@/app/actions/utils"
 import { Input } from "@repo/design-system/components/ui/input"
 import { Button } from "@repo/design-system/components/ui/button"
 import { 
@@ -13,7 +14,6 @@ import {
 import { Lead, LeadStatus } from "@repo/database"
 import { FormEvent, useState } from "react"
 import { useRouter } from "next/navigation"
-import { useOrganization } from "@clerk/nextjs"
 import { toast } from "sonner"
 
 interface LeadFormProps {
@@ -23,17 +23,13 @@ interface LeadFormProps {
 
 export function LeadForm({ lead, onClose }: LeadFormProps) {
   const [loading, setLoading] = useState(false)
+  const [errors, setErrors] = useState<Record<string, string[]>>({})
   const router = useRouter()
-  const { organization } = useOrganization()
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault()
     setLoading(true)
-
-    if (!organization) {
-      toast.error("No organization context found")
-      return
-    }
+    setErrors({})
 
     try {
       const formData = new FormData(e.target as HTMLFormElement)
@@ -51,12 +47,20 @@ export function LeadForm({ lead, onClose }: LeadFormProps) {
         ? await updateLead(lead.id, data)
         : await createLead(data)
 
+      console.log('API result:', result)  
+
       if (result.success) {
         router.refresh()
         onClose()
         toast.success(lead ? "Lead updated" : "Lead created")
       } else {
-        toast.error(result.error || "Operation failed")
+        // Handle validation errors
+        if (result.error?.fields) {
+          setErrors(result.error.fields)
+          toast.error(result.error.message || "Validation failed")
+        } else {
+          toast.error(result.error?.message || "Operation failed")
+        }
       }
     } catch (error) {
       toast.error("An unexpected error occurred")
@@ -69,11 +73,46 @@ export function LeadForm({ lead, onClose }: LeadFormProps) {
   return (
     <form onSubmit={handleSubmit}>
       <div className="p-4 space-y-4">
-        <Input name="name" placeholder="Name" defaultValue={lead?.name} />
-        <Input name="company" placeholder="Company" defaultValue={lead?.company} />
-        <Input name="email" placeholder="Email" defaultValue={lead?.email} />
-        <Input name="phone" placeholder="Phone" defaultValue={lead?.phone} />
-        <Input name="address" placeholder="Address" defaultValue={lead?.address} />
+        <Input 
+          name="name" 
+          placeholder="Name" 
+          defaultValue={lead?.name}
+          aria-invalid={!!errors.name}
+        />
+        {errors.name && <p className="text-sm text-red-500">{errors.name[0]}</p>}
+        
+        <Input 
+          name="company" 
+          placeholder="Company" 
+          defaultValue={lead?.company}
+          aria-invalid={!!errors.company}
+        />
+        {errors.company && <p className="text-sm text-red-500">{errors.company[0]}</p>}
+        
+        <Input 
+          name="email" 
+          placeholder="Email" 
+          defaultValue={lead?.email}
+          aria-invalid={!!errors.email}
+        />
+        {errors.email && <p className="text-sm text-red-500">{errors.email[0]}</p>}
+        
+        <Input 
+          name="phone" 
+          placeholder="Phone" 
+          defaultValue={lead?.phone}
+          aria-invalid={!!errors.phone}
+        />
+        {errors.phone && <p className="text-sm text-red-500">{errors.phone[0]}</p>}
+        
+        <Input 
+          name="address" 
+          placeholder="Address" 
+          defaultValue={lead?.address}
+          aria-invalid={!!errors.address}
+        />
+        {errors.address && <p className="text-sm text-red-500">{errors.address[0]}</p>}
+        
         <textarea 
           name="notes" 
           placeholder="Notes"

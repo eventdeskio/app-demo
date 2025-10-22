@@ -1,85 +1,77 @@
 'use server'
 
-import { getExtendedDB } from '@repo/database/lib/extended-db';
-import { getTenantId, getTenantData } from './utils';
+import { getDatabase, handleZodError, type ActionResult } from './utils';
 import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
+import type { Lead } from '@repo/database/generated/client'
 
 const LeadSchema = z.object({
-  tenantId: z.string(),
   name: z.string().min(1),
   company: z.string().min(1),
   email: z.string().email(),
   phone: z.string().min(1),
   address: z.string().min(1),
-  notes: z.string().optional(),
+  notes: z.string().nullable(),
   status: z.enum(['NEW', 'CONTACTED', 'PROPOSAL', 'FOLLOW_UP', 'CONVERTED', 'LOST']),
 })
 
-export async function createLead(data: z.infer<typeof LeadSchema>) {
+export async function createLead(data: z.infer<typeof LeadSchema>): Promise<ActionResult<Lead>> {
   try {
-    const tenantId = await getTenantId();
-    const tenantData = getTenantData(data, tenantId);
-
-    const validated = LeadSchema.parse(tenantData);
-
-    const database = getExtendedDB(tenantId);
+    const validated = LeadSchema.parse(data);
+    const database = await getDatabase();
     const lead = await database.lead.create({
       data: validated,
     })
-    
     revalidatePath('/leads')
     return { success: true, data: lead }
   } catch (error) {
-    return { success: false, error: 'Failed to create lead' }
+    return { 
+      success: false, 
+      error: handleZodError(error)
+    }
   }
 }
 
-export async function updateLead(id: string, data: Partial<z.infer<typeof LeadSchema>>) {
+export async function updateLead(id: string, data: Partial<z.infer<typeof LeadSchema>>): Promise<ActionResult<Lead>> {
   try {
-    const tenantId = await getTenantId();
-    const tenantData = getTenantData(data, tenantId);
-
-    // Validate the partial data
-    const validated = LeadSchema.partial().parse(tenantData)
-    
-    const database = getExtendedDB(tenantId);
+    const validated = LeadSchema.partial().parse(data)
+    const database = await getDatabase();
     const lead = await database.lead.update({
       where: { id },
       data: validated,
     })
-    
     revalidatePath('/leads')
     return { success: true, data: lead }
   } catch (error) {
-    return { success: false, error: 'Failed to update lead' }
+    return { 
+      success: false, 
+      error: handleZodError(error)
+    }
   }
 }
 
-export async function deleteLead(id: string) {
+export async function deleteLead(id: string): Promise<ActionResult<void>> {
   try {
-    const tenantId = await getTenantId();
-    const database = getExtendedDB(tenantId);
-    
+    const database = await getDatabase();
     await database.lead.delete({
       where: { id },
     })
-    
     revalidatePath('/leads')
     return { success: true }
   } catch (error) {
-    return { success: false, error: 'Failed to delete lead' }
+    return { 
+      success: false, 
+      error: handleZodError(error)
+    }
   }
 }
 
 export async function getLeads(params?: {
   status?: z.infer<typeof LeadSchema>['status']
   search?: string
-}) {
+}): Promise<ActionResult<Lead[]>> {
   try {
-    const tenantId = await getTenantId();
-    const database = getExtendedDB(tenantId);
-    
+    const database = await getDatabase();
     const leads = await database.lead.findMany({
       where: {
         ...(params?.status && { status: params.status }),
@@ -93,28 +85,29 @@ export async function getLeads(params?: {
       },
       orderBy: { createdAt: 'desc' },
     })
-    
     return { success: true, data: leads }
   } catch (error) {
-    return { success: false, error: 'Failed to fetch leads' }
+    return { 
+      success: false, 
+      error: handleZodError(error)
+    }
   }
 }
 
-export async function getLead(id: string) {
+export async function getLead(id: string): Promise<ActionResult<Lead>> {
   try {
-    const tenantId = await getTenantId();
-    const database = getExtendedDB(tenantId);
-    
+    const database = await getDatabase();
     const lead = await database.lead.findFirst({
       where: { id },
     })
-    
     if (!lead) {
-      return { success: false, error: 'Lead not found' }
+      return { success: false, error: { message: 'Lead not found' } }
     }
-    
     return { success: true, data: lead }
   } catch (error) {
-    return { success: false, error: 'Failed to fetch lead' }
+    return { 
+      success: false, 
+      error: handleZodError(error)
+    }
   }
 }

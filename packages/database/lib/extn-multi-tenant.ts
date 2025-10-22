@@ -106,5 +106,21 @@ export function multiTenantExtension(base: PrismaClient, tenantId: string) {
         },
       },
     },
+    model: {
+      $allModels: {
+        create<T, A extends { data: any }>(
+          this: T,
+          args: { data: Omit<A['data'], 'tenantId'> } & Omit<A, 'data'>
+        ) {
+          return (Prisma.getExtensionContext(this) as any).create(args as unknown as A);
+        },
+        createMany<T, A extends { data: any[] }>(
+          this: T,
+          args: { data: Omit<A['data'][number], 'tenantId'>[] } & Omit<A, 'data'>
+        ) {
+          return (Prisma.getExtensionContext(this) as any).createMany(args as unknown as A);
+        },
+      }
+    }
   });
 }
